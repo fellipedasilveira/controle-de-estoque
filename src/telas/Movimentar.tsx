@@ -120,7 +120,7 @@ export default function Movimentar({ tipoInicial }: { tipoInicial: string | null
                   <div className="cima"><div><strong>{i.p.name}</strong><small>{falta(i) ? `Só há ${num(i.p.stock)} em estoque` : r.tipo === 'contagem' && i.qtd === 0 && i.p.stock > 0 ? `No sistema: ${num(i.p.stock)} · confirmar assim zera o estoque`
                     : r.tipo === 'contagem' && i.qtd !== null
                     ? `No sistema: ${num(i.p.stock)} · diferença ${i.qtd - i.p.stock > 0 ? '+' : ''}${num(i.qtd - i.p.stock)}` : `Em estoque: ${num(i.p.stock)}`}</small></div>
-                    <div className="acoes">
+                    <div className="icones">
                     {dona && <button className="icone" disabled={ocupado} aria-label={`Editar ${i.p.name}`} onClick={() => setEditar(i.p)}><Pencil /></button>}
                     <button className="icone" disabled={ocupado} aria-label={`Remover ${i.p.name}`} onClick={() => mudar((a) => ({ itens: a.itens.filter((x) => x.id !== i.id) }))}><Trash2 /></button></div></div>
                   <div className="baixo">
