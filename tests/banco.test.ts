@@ -158,3 +158,15 @@ test('código interno: reimportar reconhece o produto mesmo depois de ganhar có
   expect(await q(`select code, barcode, stock from products where id=$1`, [id])).toEqual([{ code: 'like_1', barcode: '789', stock: 4 }])
   await expect(produto({ name: 'B', code: 'like_1' })).rejects.toThrow('Já existe um produto com o código interno like_1')
 })
+
+test('arquivar vários: só a dona, sem mexer no saldo', async () => {
+  const a = await produto({ name: 'A', initial_stock: 5 }), b = await produto({ name: 'B' })
+  expect((await q('select set_products_active($1,false) n', [[a, b]]))[0].n).toBe(2)
+  expect(await saldo(a)).toBe(5)
+  expect(await q('select 1 from products where active')).toEqual([])
+  expect((await q('select set_products_active($1,true) n', [[a]]))[0].n).toBe(1)
+  await como(func)
+  await expect(q('select set_products_active($1,false)', [[a]])).rejects.toThrow('Somente a dona')
+  await como(null)
+  await expect(q('select set_products_active($1,false)', [[a]])).rejects.toThrow('permission denied')
+})
