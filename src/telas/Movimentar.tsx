@@ -1,9 +1,10 @@
-import { Minus, Plus, ScanBarcode, Search, Trash2 } from 'lucide-react'
+import { Minus, Pencil, Plus, ScanBarcode, Search, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { mensagem, rpc, useDados } from '../dados'
 import Leitor from '../Leitor'
 import { useAviso, Vazio } from '../ui'
 import { buscar, lerValor, acharCodigo, mostrarValor, NOMES, num, reais, type Produto, type Tipo } from '../util'
+import { Ficha } from './Produtos'
 
 type Item = { id: string; qtd: number | null; valor: string }
 type Rascunho = { op: string; tipo: Tipo; itens: Item[]; nota: string }
@@ -32,11 +33,13 @@ export default function Movimentar({ tipoInicial }: { tipoInicial: string | null
 
   const [texto, setTexto] = useState('')
   const [camera, setCamera] = useState(false)
+  const [editar, setEditar] = useState<Produto | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const busca = useRef<HTMLInputElement>(null)
   const ativos = useMemo(() => produtos.filter((p) => p.active), [produtos])
   const porId = useMemo(() => new Map(ativos.map((p) => [p.id, p])), [ativos])
   const achados = useMemo(() => (texto.trim() ? buscar(ativos, texto).slice(0, 8) : []), [ativos, texto])
+  const categorias = useMemo(() => [...new Set(produtos.flatMap((p) => p.category ?? []))].sort((a, b) => a.localeCompare(b)), [produtos])
   const itens = r.itens.flatMap((i) => { const p = porId.get(i.id); return p ? [{ ...i, p }] : [] })
 
   function adicionar(p: Produto, lido = false) {
@@ -114,7 +117,9 @@ export default function Movimentar({ tipoInicial }: { tipoInicial: string | null
                 <li key={i.id} className={falta(i) ? 'falta' : ''}>
                   <div className="cima"><div><strong>{i.p.name}</strong><small>{falta(i) ? `Só há ${num(i.p.stock)} em estoque` : r.tipo === 'contagem' && i.qtd !== null
                     ? `No sistema: ${num(i.p.stock)} · diferença ${i.qtd - i.p.stock > 0 ? '+' : ''}${num(i.qtd - i.p.stock)}` : `Em estoque: ${num(i.p.stock)}`}</small></div>
-                    <button className="icone" disabled={ocupado} aria-label={`Remover ${i.p.name}`} onClick={() => mudar((a) => ({ itens: a.itens.filter((x) => x.id !== i.id) }))}><Trash2 /></button></div>
+                    <div className="acoes">
+                    {dona && <button className="icone" disabled={ocupado} aria-label={`Editar ${i.p.name}`} onClick={() => setEditar(i.p)}><Pencil /></button>}
+                    <button className="icone" disabled={ocupado} aria-label={`Remover ${i.p.name}`} onClick={() => mudar((a) => ({ itens: a.itens.filter((x) => x.id !== i.id) }))}><Trash2 /></button></div></div>
                   <div className="baixo">
                     <div className="passos">
                       <button aria-label="Diminuir" disabled={ocupado || !i.qtd || (i.qtd === 1 && r.tipo !== 'contagem')} onClick={() => alterar(i.id, { qtd: (i.qtd ?? 0) - 1 })}><Minus /></button>
@@ -136,6 +141,7 @@ export default function Movimentar({ tipoInicial }: { tipoInicial: string | null
         </aside>}
       </div>
       {camera && <Leitor continuo aoLer={ler} fechar={() => setCamera(false)} />}
+      {editar && <Ficha produto={editar} categorias={categorias} fechar={() => setEditar(null)} />}
     </>
   )
 }

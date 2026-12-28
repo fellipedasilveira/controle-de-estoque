@@ -109,7 +109,7 @@ strong > .selo { margin-left: 8px; }
 .itens > li { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 8px; }
 .itens > .falta { background: var(--ruim-claro); } .falta small { color: var(--ruim); font-weight: 600; }
 .cima, .baixo { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.cima .icone { color: var(--suave); margin-right: -10px; }
+.cima .icone { color: var(--suave); } .acoes { display: flex; flex: none; margin-right: -10px; }
 .passos { display: flex; } .passos button { width: 44px; padding: 0; }
 .passos input { width: 82px; text-align: center; border-radius: 0; border-inline: 0; font-weight: 700; padding-inline: 4px; position: relative; }
 .passos button:first-child { border-radius: var(--raio) 0 0 var(--raio); } .passos button:last-child { border-radius: 0 var(--raio) var(--raio) 0; }

@@ -64,7 +64,7 @@ export default function Produtos({ filtro }: { filtro: string | null }) {
   )
 }
 
-function Ficha({ produto: p, categorias, fechar }: { produto: Produto | null; categorias: string[]; fechar: () => void }) {
+export function Ficha({ produto: p, categorias, fechar }: { produto: Produto | null; categorias: string[]; fechar: () => void }) {
   const { dona, recarregar } = useDados()
   const avisar = useAviso()
   const [f, setF] = useState({
