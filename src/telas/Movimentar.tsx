@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { mensagem, rpc, useDados } from '../dados'
 import Leitor from '../Leitor'
 import { useAviso, Vazio } from '../ui'
-import { buscar, lerValor, mesmoCodigo, mostrarValor, NOMES, num, reais, type Produto, type Tipo } from '../util'
+import { buscar, lerValor, acharCodigo, mostrarValor, NOMES, num, reais, type Produto, type Tipo } from '../util'
 
 type Item = { id: string; qtd: number | null; valor: string }
 type Rascunho = { op: string; tipo: Tipo; itens: Item[]; nota: string }
@@ -48,7 +48,7 @@ export default function Movimentar({ tipoInicial }: { tipoInicial: string | null
     setTexto('')
   }
   function ler(codigo: string) {
-    const p = ativos.find((x) => mesmoCodigo(x.barcode, codigo))
+    const p = acharCodigo(ativos, codigo)
     if (p) { adicionar(p, true); return `${p.name} adicionado` }
     const m = `Código ${codigo} não está cadastrado.`
     avisar(m, true)
@@ -57,7 +57,7 @@ export default function Movimentar({ tipoInicial }: { tipoInicial: string | null
   function enter() {
     const t = texto.trim()
     if (!t) return
-    const exato = ativos.find((x) => mesmoCodigo(x.barcode, t))
+    const exato = acharCodigo(ativos, t)
     if (exato) adicionar(exato, true)
     else if (achados.length === 1) adicionar(achados[0])
     else if (/^\d{8,14}$/.test(t)) { ler(t); setTexto('') }

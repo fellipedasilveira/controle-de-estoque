@@ -56,7 +56,7 @@ export function Provedor({ perfil, children }: { perfil: Perfil; children: React
   const recarregar = useCallback(async () => {
     const n = ++pedido.current
     try {
-      const p = await tudo<Produto>('products', 'id,name,brand,category,barcode,sale_price,min_stock,stock,active', ['name', 'id'])
+      const p = await tudo<Produto>('products', 'id,name,brand,category,barcode,code,sale_price,min_stock,stock,active', ['name', 'id'])
       if (n !== pedido.current) return
       setProdutos(p)
       setErro('')

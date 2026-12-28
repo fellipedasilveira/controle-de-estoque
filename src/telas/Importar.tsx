@@ -53,7 +53,7 @@ export default function Importar({ fechar }: { fechar: () => void }) {
     <Janela titulo="Importar planilha" fechar={() => { if (feitas === null) fechar() }}>
       <p>A primeira linha deve ter os títulos das colunas. Só o nome é obrigatório.</p>
       <button className="link" onClick={() => baixar('modelo-produtos.csv', gerarCsv([CABECALHO,
-        ['Perfume Exemplo 100ml', 'Marca', 'Perfumes', '7891234567895', 129.9, 3, 12]]))}>Baixar planilha modelo</button>
+        ['Perfume Exemplo 100ml', 'Marca', 'Perfumes', 'P001', '7891234567895', 129.9, 3, 12]]))}>Baixar planilha modelo</button>
       <label className="arquivo">{arquivo || 'Escolher arquivo (.xlsx ou .csv)'}
         <input type="file" accept=".xlsx,.csv,.txt" disabled={feitas !== null} onChange={(e) => { escolher(e.target.files?.[0]); e.target.value = '' }} /></label>
       {erro && <p className="erro" role="alert">{erro}</p>}
@@ -61,7 +61,7 @@ export default function Importar({ fechar }: { fechar: () => void }) {
         <ul>{r.erros.slice(0, 10).map((e) => <li key={e}>{e}</li>)}</ul>{r.erros.length > 10 && <p>E mais {num(r.erros.length - 10)}.</p>}</div>}
       {r && !r.erros.length && <>
         <h3>{num(r.linhas.length)} produtos prontos para importar</h3>
-        <ul className="lista previa">{r.linhas.slice(0, 5).map((l, i) => <li key={i}><div><strong>{l.name}</strong><small>{[l.brand, l.barcode].filter(Boolean).join(' · ')}</small></div>
+        <ul className="lista previa">{r.linhas.slice(0, 5).map((l, i) => <li key={i}><div><strong>{l.name}</strong><small>{[l.brand, l.barcode ?? l.code].filter(Boolean).join(' · ')}</small></div>
           <div className="fim"><span>{l.stock === null ? '–' : `${num(l.stock)} un.`}</span><small>{l.sale_price === null ? '' : reais(l.sale_price)}</small></div></li>)}</ul>
         <p className="nota">Produtos que já existem têm o cadastro atualizado, mas a quantidade em estoque deles não muda.</p>
         <button className="primario largo" disabled={feitas !== null} onClick={importar}>{feitas === null ? 'Importar' : `Importando… ${num(feitas)} de ${num(r.linhas.length)}`}</button>

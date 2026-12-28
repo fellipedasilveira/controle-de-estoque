@@ -22,7 +22,7 @@ export default function Produtos({ filtro }: { filtro: string | null }) {
 
   const exportar = () => baixar(`estoque-${dia()}.csv`, gerarCsv([
     CABECALHO,
-    ...produtos.filter((p) => p.active).map((p) => [p.name, p.brand, p.category, p.barcode, p.sale_price, p.min_stock, p.stock]),
+    ...produtos.filter((p) => p.active).map((p) => [p.name, p.brand, p.category, p.code, p.barcode, p.sale_price, p.min_stock, p.stock]),
   ]))
 
   return (
@@ -49,7 +49,7 @@ export default function Produtos({ filtro }: { filtro: string | null }) {
           <div role="row" className="cabeca"><span role="columnheader">Produto</span><span role="columnheader">Categoria</span><span role="columnheader">Venda</span><span role="columnheader">Estoque</span></div>
           {lista.slice(0, limite).map((p) => (
             <div role="row" key={p.id}>
-              <div role="cell"><button className="nome" onClick={() => setEditar(p)}>{p.name}</button><small>{[p.brand, p.barcode].filter(Boolean).join(' · ')}</small></div>
+              <div role="cell"><button className="nome" onClick={() => setEditar(p)}>{p.name}</button><small>{[p.brand, p.barcode ?? p.code].filter(Boolean).join(' · ')}</small></div>
               <span role="cell" className="so-pc">{p.category}</span>
               <span role="cell" className="valor preco">{reais(p.sale_price)}</span>
               <span role="cell" className="valor"><span className={`selo ${acabando(p) ? (p.stock ? 'atencao' : 'ruim') : ''}`}>{num(p.stock)}</span></span>
@@ -68,7 +68,7 @@ function Ficha({ produto: p, categorias, fechar }: { produto: Produto | null; ca
   const { dona, recarregar } = useDados()
   const avisar = useAviso()
   const [f, setF] = useState({
-    name: p?.name ?? '', brand: p?.brand ?? '', category: p?.category ?? '', barcode: p?.barcode ?? '',
+    name: p?.name ?? '', brand: p?.brand ?? '', category: p?.category ?? '', barcode: p?.barcode ?? '', code: p?.code ?? '',
     sale_price: mostrarValor(p?.sale_price),
     min_stock: p ? String(p.min_stock) : '', initial_stock: '',
   })
@@ -83,7 +83,7 @@ function Ficha({ produto: p, categorias, fechar }: { produto: Produto | null; ca
     setOcupado(true); setErro('')
     try {
       await rpc('save_product', { p: {
-        ...(p && { id: p.id }), name: f.name, brand: f.brand, category: f.category, barcode: f.barcode,
+        ...(p && { id: p.id }), name: f.name, brand: f.brand, category: f.category, barcode: f.barcode, code: f.code,
         sale_price: venda, min_stock: Number(f.min_stock) || 0, initial_stock: Number(f.initial_stock) || 0,
         ...(ativo !== undefined && { active: ativo }),
       } })
@@ -99,9 +99,9 @@ function Ficha({ produto: p, categorias, fechar }: { produto: Produto | null; ca
         <div className="com-botao"><Campo rotulo="Código de barras" {...campo('barcode')} inputMode="numeric"
           onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() /* leitor USB envia Enter */ }} />
           {dona && <button type="button" className="icone" aria-label="Ler código com a câmera" onClick={() => setLendo(true)}><ScanBarcode /></button>}</div>
-        <div className="dupla"><Campo rotulo="Marca" {...campo('brand')} /><Campo rotulo="Categoria" {...campo('category')} list="categorias" /></div>
+        <div className="dupla"><Campo rotulo="Categoria" {...campo('category')} list="categorias" /><Campo rotulo="Marca" {...campo('brand')} /></div>
         <datalist id="categorias">{categorias.map((x) => <option key={x} value={x} />)}</datalist>
-        <Campo rotulo="Preço de venda (R$)" {...campo('sale_price')} inputMode="decimal" />
+        <div className="dupla"><Campo rotulo="Preço de venda (R$)" {...campo('sale_price')} inputMode="decimal" /><Campo rotulo="Código interno" {...campo('code')} /></div>
         <div className="dupla">
           <Campo rotulo="Estoque mínimo" {...campo('min_stock')} type="number" min={0} step={1} inputMode="numeric" dica="Avisa quando chegar nesse número." />
           {p ? <div className="campo"><label>Em estoque</label><output>{num(p.stock)}</output><small>Muda só por movimentação.</small></div>

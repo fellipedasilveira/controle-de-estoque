@@ -1,7 +1,7 @@
 export type Tipo = 'entrada' | 'venda' | 'perda' | 'contagem'
 export type TipoOp = Tipo | 'estorno'
 export type Produto = {
-  id: string; name: string; brand: string | null; category: string | null; barcode: string | null
+  id: string; name: string; brand: string | null; category: string | null; barcode: string | null; code: string | null
   sale_price: number; min_stock: number; stock: number; active: boolean
 }
 export type Perfil = { id: string; name: string; email: string | null; role: 'dona' | 'funcionario'; active: boolean }
@@ -40,12 +40,15 @@ export const simplificar = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, 
 /** Leitores divergem sobre o zero à esquerda (UPC × EAN-13). */
 const codigo = (s: string) => s.trim().replace(/^0+/, '')
 export const mesmoCodigo = (a: string | null, b: string) => !!a && codigo(a) !== '' && codigo(a) === codigo(b)
+/** O código da embalagem tem prioridade sobre o interno. */
+export const acharCodigo = (ps: Produto[], c: string) =>
+  ps.find((p) => mesmoCodigo(p.barcode, c)) ?? ps.find((p) => mesmoCodigo(p.code, c))
 
 export function buscar(produtos: Produto[], texto: string) {
   const termos = simplificar(texto).split(/\s+/).filter(Boolean)
   if (!termos.length) return produtos
   return produtos.filter((p) => {
-    const alvo = simplificar(`${p.name} ${p.brand ?? ''} ${p.category ?? ''} ${p.barcode ?? ''}`)
+    const alvo = simplificar(`${p.name} ${p.brand ?? ''} ${p.category ?? ''} ${p.barcode ?? ''} ${p.code ?? ''}`)
     return termos.every((t) => alvo.includes(t))
   })
 }
@@ -55,19 +58,20 @@ export const acabando = (p: Produto) => p.stock <= p.min_stock && (p.min_stock >
 // ------------------------------------------------------------ Planilhas
 
 export type LinhaImportada = {
-  name: string; brand: string | null; category: string | null; barcode: string | null
+  name: string; brand: string | null; category: string | null; barcode: string | null; code: string | null
   sale_price: number | null; min_stock: number | null; stock: number | null
 }
 const COLUNAS: Record<keyof LinhaImportada, string[]> = {
   name: ['nome', 'produto', 'descricao', 'nome do produto', 'item'],
   brand: ['marca', 'fabricante'],
   category: ['categoria', 'tipo', 'grupo'],
-  barcode: ['codigo de barras', 'codigo', 'ean', 'gtin', 'cod barras', 'cod. barras'],
+  barcode: ['codigo de barras', 'ean', 'gtin', 'cod barras', 'cod. barras'],
+  code: ['codigo interno', 'codigo', 'cod', 'referencia', 'sku'],
   sale_price: ['preco de venda', 'preco', 'venda', 'valor', 'preco venda', 'valor de venda', 'valor unit.', 'valor unitario'],
   min_stock: ['estoque minimo', 'minimo'],
   stock: ['quantidade', 'estoque', 'qtd', 'qtde', 'saldo', 'estoque atual'],
 }
-export const CABECALHO = ['Nome', 'Marca', 'Categoria', 'Código de barras', 'Preço de venda', 'Estoque mínimo', 'Quantidade']
+export const CABECALHO = ['Nome', 'Marca', 'Categoria', 'Código interno', 'Código de barras', 'Preço de venda', 'Estoque mínimo', 'Quantidade']
 
 export function interpretar(tabela: unknown[][]): { linhas: LinhaImportada[]; erros: string[] } {
   const erros: string[] = []
@@ -95,14 +99,16 @@ export function interpretar(tabela: unknown[][]): { linhas: LinhaImportada[]; er
     }
     const name = t('name')
     if (!name) { erros.push(`Linha ${n}: falta o nome do produto.`); return }
-    const barcode = t('barcode')
+    let barcode = t('barcode'), code = t('code')
+    // "Código" sozinho é ambíguo: 8 a 14 dígitos é código de barras.
+    if (!barcode && code && titulos[col.code] === 'codigo' && /^(\d{8,14}|\d.*e\+.*)$/i.test(code)) { barcode = code; code = null }
     if (barcode && /e\+/i.test(barcode))
       erros.push(`Linha ${n}: o código de barras virou "${barcode}". No Excel, formate a coluna como Número sem casas decimais.`)
-    const chave = barcode ? `c:${barcode}` : `n:${name.toLowerCase()}`
+    const chave = barcode ? `c:${barcode}` : code ? `i:${code}` : `n:${name.toLowerCase()}`
     if (vistos.has(chave)) erros.push(`Linha ${n}: repete o produto da linha ${vistos.get(chave)}.`)
     else vistos.set(chave, n)
     linhas.push({
-      name, barcode, brand: t('brand'), category: t('category'),
+      name, barcode, code, brand: t('brand'), category: t('category'),
       sale_price: valor('sale_price'), min_stock: valor('min_stock', true), stock: valor('stock', true),
     })
   })

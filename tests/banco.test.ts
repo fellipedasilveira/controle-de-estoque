@@ -148,3 +148,13 @@ test('relatório: ganho é 10% do vendido, sem depender de custo, e ignora cance
   expect(r.days).toHaveLength(1)
   expect(r.top[0]).toMatchObject({ name: 'A', units: 2, revenue: 40, profit: 4 })
 })
+
+test('código interno: reimportar reconhece o produto mesmo depois de ganhar código de barras', async () => {
+  const linha = JSON.stringify([{ name: 'Malbec', code: 'like_1', sale_price: 50, stock: 4 }])
+  await q('select import_products($1)', [linha])
+  const [{ id }] = await q(`select id from products where code='like_1'`)
+  await q('select save_product($1)', [JSON.stringify({ id, name: 'Malbec Novo', barcode: '789', sale_price: 50 })])
+  expect((await q('select import_products($1) r', [linha]))[0].r).toEqual({ created: 0, updated: 1 })
+  expect(await q(`select code, barcode, stock from products where id=$1`, [id])).toEqual([{ code: 'like_1', barcode: '789', stock: 4 }])
+  await expect(produto({ name: 'B', code: 'like_1' })).rejects.toThrow('Já existe um produto com o código interno like_1')
+})
