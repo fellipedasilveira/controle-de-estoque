@@ -22,13 +22,14 @@ export default function Movimentar({ tipoInicial }: { tipoInicial: string | null
   const [r, setR] = useState<Rascunho>(() => {
     let salvo: Rascunho | null = null
     try { salvo = JSON.parse(localStorage.getItem(chave)!) } catch { /* rascunho ilegível: começa vazio */ }
+    if (salvo?.tipo === 'contagem') salvo.itens = salvo.itens.map((i) => ({ ...i, qtd: i.qtd ?? 0 }))
     return salvo ?? { op: novoId(), tipo: 'venda', itens: [], nota: '' }
   })
   useEffect(() => localStorage.setItem(chave, JSON.stringify(r)), [r, chave])
   // Mudou o conteúdo, muda o id: só o reenvio idêntico é tratado como repetição.
   const mudar = (f: (r: Rascunho) => Partial<Rascunho>) => { setErro(''); setR((a) => ({ ...a, ...f(a), op: novoId() })) }
   const trocarTipo = (tipo: Tipo) => setR((a) => a.tipo === tipo ? a
-    : { ...a, op: novoId(), tipo, itens: a.itens.map((i) => ({ ...i, valor: '', qtd: tipo === 'contagem' ? null : i.qtd || 1 })) })
+    : { ...a, op: novoId(), tipo, itens: a.itens.map((i) => ({ ...i, valor: '', qtd: tipo === 'contagem' ? 0 : i.qtd || 1 })) })
   useEffect(() => { if (TIPOS.includes(tipoInicial as Tipo)) trocarTipo(tipoInicial as Tipo) }, [tipoInicial])
 
   const [texto, setTexto] = useState('')
@@ -46,7 +47,7 @@ export default function Movimentar({ tipoInicial }: { tipoInicial: string | null
     mudar((a) => {
       const ja = a.itens.find((i) => i.id === p.id)
       if (ja) return { itens: a.itens.map((i) => (i === ja && (lido || a.tipo !== 'contagem') ? { ...i, qtd: (i.qtd ?? 0) + 1 } : i)) }
-      return { itens: [{ id: p.id, qtd: a.tipo === 'contagem' && !lido ? null : 1, valor: '' }, ...a.itens] }
+      return { itens: [{ id: p.id, qtd: a.tipo === 'contagem' && !lido ? 0 : 1, valor: '' }, ...a.itens] }
     })
     setTexto('')
   }
@@ -116,7 +117,8 @@ export default function Movimentar({ tipoInicial }: { tipoInicial: string | null
             <ul className="lista itens">
               {itens.map((i) => (
                 <li key={i.id} className={falta(i) ? 'falta' : ''}>
-                  <div className="cima"><div><strong>{i.p.name}</strong><small>{falta(i) ? `Só há ${num(i.p.stock)} em estoque` : r.tipo === 'contagem' && i.qtd !== null
+                  <div className="cima"><div><strong>{i.p.name}</strong><small>{falta(i) ? `Só há ${num(i.p.stock)} em estoque` : r.tipo === 'contagem' && i.qtd === 0 && i.p.stock > 0 ? `No sistema: ${num(i.p.stock)} · confirmar assim zera o estoque`
+                    : r.tipo === 'contagem' && i.qtd !== null
                     ? `No sistema: ${num(i.p.stock)} · diferença ${i.qtd - i.p.stock > 0 ? '+' : ''}${num(i.qtd - i.p.stock)}` : `Em estoque: ${num(i.p.stock)}`}</small></div>
                     <div className="acoes">
                     {dona && <button className="icone" disabled={ocupado} aria-label={`Editar ${i.p.name}`} onClick={() => setEditar(i.p)}><Pencil /></button>}
@@ -124,7 +126,7 @@ export default function Movimentar({ tipoInicial }: { tipoInicial: string | null
                   <div className="baixo">
                     <div className="passos">
                       <button aria-label="Diminuir" disabled={ocupado || !i.qtd || (i.qtd === 1 && r.tipo !== 'contagem')} onClick={() => alterar(i.id, { qtd: (i.qtd ?? 0) - 1 })}><Minus /></button>
-                      <input aria-label={`Quantidade de ${i.p.name}`} inputMode="numeric" disabled={ocupado} placeholder={r.tipo === 'contagem' ? 'Contei' : '0'} value={i.qtd ?? ''} onFocus={(e) => e.target.select()}
+                      <input aria-label={`Quantidade de ${i.p.name}`} inputMode="numeric" disabled={ocupado} placeholder="0" value={i.qtd ?? ''} onFocus={(e) => e.target.select()}
                         onChange={(e) => { const d = e.target.value.replace(/\D/g, '').slice(0, 7); alterar(i.id, { qtd: d ? Number(d) : null }) }} />
                       <button aria-label="Aumentar" disabled={ocupado} onClick={() => alterar(i.id, { qtd: (i.qtd ?? 0) + 1 })}><Plus /></button>
                     </div>
