@@ -1,7 +1,7 @@
 import { Minus, Pencil, Plus, ScanBarcode, Search, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { mensagem, rpc, useDados } from '../dados'
-import Leitor from '../Leitor'
+import Leitor, { type Leitura } from '../Leitor'
 import { useAviso, Vazio } from '../ui'
 import { buscar, lerValor, acharCodigo, mostrarValor, NOMES, num, reais, type Produto, type Tipo } from '../util'
 import { Ficha } from './Produtos'
@@ -50,12 +50,13 @@ export default function Movimentar({ tipoInicial }: { tipoInicial: string | null
     })
     setTexto('')
   }
-  function ler(codigo: string) {
+  function ler(codigo: string): Leitura {
     const p = acharCodigo(ativos, codigo)
-    if (p) { adicionar(p, true); return `${p.name} adicionado` }
-    const m = `Código ${codigo} não está cadastrado.`
-    avisar(m, true)
-    return m
+    if (!p) return { ok: false, titulo: 'Código não cadastrado', detalhe: `${codigo}. Nada foi adicionado.` }
+    adicionar(p, true)
+    const qtd = (r.itens.find((i) => i.id === p.id)?.qtd ?? 0) + 1
+    const passou = (r.tipo === 'venda' || r.tipo === 'perda') && qtd > p.stock
+    return { ok: true, titulo: p.name, detalhe: `Adicionado. Quantidade: ${num(qtd)}${passou ? ` (só há ${num(p.stock)} em estoque)` : ''}` }
   }
   function enter() {
     const t = texto.trim()
@@ -63,7 +64,7 @@ export default function Movimentar({ tipoInicial }: { tipoInicial: string | null
     const exato = acharCodigo(ativos, t)
     if (exato) adicionar(exato, true)
     else if (achados.length === 1) adicionar(achados[0])
-    else if (/^\d{8,14}$/.test(t)) { ler(t); setTexto('') }
+    else if (/^\d{8,14}$/.test(t)) { avisar(`Código ${t} não está cadastrado.`, true); setTexto('') }
   }
   const alterar = (id: string, m: Partial<Item>) => mudar((a) => ({ itens: a.itens.map((i) => (i.id === id ? { ...i, ...m } : i)) }))
 

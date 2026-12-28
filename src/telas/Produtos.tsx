@@ -3,7 +3,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { mensagem, rpc, useDados } from '../dados'
 import Leitor from '../Leitor'
 import { Campo, Janela, useAviso, Vazio } from '../ui'
-import { acabando, baixar, buscar, CABECALHO, dia, gerarCsv, lerValor, mostrarValor, num, reais, type Produto } from '../util'
+import { acabando, acharCodigo, baixar, buscar, CABECALHO, dia, gerarCsv, lerValor, mostrarValor, num, reais, type Produto } from '../util'
 import Importar from './Importar'
 
 export default function Produtos({ filtro }: { filtro: string | null }) {
@@ -59,7 +59,11 @@ export default function Produtos({ filtro }: { filtro: string | null }) {
       {lista.length > limite && <button className="largo" onClick={() => setLimite(limite + 100)}>Mostrar mais ({num(lista.length - limite)})</button>}
       {editar && <Ficha produto={editar === 'novo' ? null : editar} categorias={categorias} fechar={() => setEditar(null)} />}
       {janela === 'importar' && <Importar fechar={() => setJanela(null)} />}
-      {janela === 'leitor' && <Leitor aoLer={(c) => setTexto(c.replace(/^0+/, ''))} fechar={() => setJanela(null)} />}
+      {janela === 'leitor' && <Leitor aoLer={(c) => {
+        setTexto(c.replace(/^0+/, ''))
+        const p = acharCodigo(produtos, c)
+        return p ? { ok: true, titulo: p.name, detalhe: c } : { ok: false, titulo: 'Código não cadastrado', detalhe: c }
+      }} fechar={() => setJanela(null)} />}
     </>
   )
 }
