@@ -15,13 +15,13 @@ test('código ignora zero à esquerda; busca ignora acento e ordem', () => {
 test('planilha: aceita nomes de coluna variados e aponta a linha do erro', () => {
   const ok = interpretar([['Loja X'], ['PRODUTO', 'Código', 'Preço', 'Qtd'], ['Malbec', 7891234567895, '129,90', '4'], ['', '', '', '']])
   expect(ok.erros).toEqual([])
-  expect(ok.linhas).toEqual([expect.objectContaining({ name: 'Malbec', barcode: '7891234567895', sale_price: 129.9, stock: 4, cost: null })])
+  expect(ok.linhas).toEqual([expect.objectContaining({ name: 'Malbec', barcode: '7891234567895', sale_price: 129.9, stock: 4 })])
   const ruim = interpretar([['Nome', 'Código', 'Quantidade'], ['A', '7,89E+12', '1,5'], ['', '1', '2'], ['B', '5', '-1'], ['C', '5', '']])
   expect(ruim.erros).toHaveLength(5)
   expect(ruim.erros.join()).toMatch(/Linha 2.*Linha 3.*Linha 4.*Linha 5/s)
   expect(interpretar([['x']]).erros[0]).toContain('"Nome"')
 })
 test('CSV exportado neutraliza fórmulas e pode ser reimportado', () => {
-  const csv = gerarCsv([CABECALHO, ['=1+1', 'a;b', null, '789', 12.5, null, 0, 3]])
-  expect(csv).toContain(`'=1+1;"a;b";;789;12,5;;0;3`)
+  const csv = gerarCsv([CABECALHO, ['=1+1', 'a;b', null, '789', 12.5, 0, 3]])
+  expect(csv).toContain(`'=1+1;"a;b";;789;12,5;0;3`)
 })

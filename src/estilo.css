@@ -171,7 +171,6 @@ th:first-child, td:first-child { text-align: left; white-space: normal; } tr + t
   .acoes { grid-template-columns: repeat(4, 1fr); }
   .filtros > .busca, .filtros > .abas { flex-basis: 320px; } .filtros > * { flex: 0 1 220px; } .filtros > .busca { flex-grow: 1; } .filtros > .periodo { flex-basis: 360px; }
   .tabela > div, .tabela .cabeca { display: grid; grid-template-columns: minmax(0, 1fr) 160px 110px 90px; gap: 16px; }
-  .tabela.com-custo > div { grid-template-columns: minmax(0, 1fr) 150px 110px 110px 90px; }
   .tabela > div > div { grid-row: auto; } .tabela .valor.so-pc, .tabela .cabeca > :nth-child(n+3) { justify-content: flex-end; text-align: right; }
   .tabela .cabeca { color: var(--suave); font-size: .875rem; font-weight: 600; } .tabela > div:not(.cabeca):hover { background: #faf8fb; } .preco { color: inherit; font-size: inherit; }
   .mover { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; } .resumo { position: sticky; top: 24px; }

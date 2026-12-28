@@ -40,7 +40,7 @@ async function tudo<T>(tabela: string, colunas: string, ordem: string[]): Promis
 
 type Dados = {
   perfil: Perfil; dona: boolean
-  produtos: Produto[]; custos: Map<string, number>
+  produtos: Produto[]
   carregado: boolean; erro: string; recarregar: () => Promise<void>
 }
 const Contexto = createContext<Dados>(null!)
@@ -49,7 +49,6 @@ export const useDados = () => useContext(Contexto)
 export function Provedor({ perfil, children }: { perfil: Perfil; children: ReactNode }) {
   const dona = perfil.role === 'dona'
   const [produtos, setProdutos] = useState<Produto[]>([])
-  const [custos, setCustos] = useState(new Map<string, number>())
   const [carregado, setCarregado] = useState(false)
   const [erro, setErro] = useState('')
   const pedido = useRef(0)
@@ -57,19 +56,15 @@ export function Provedor({ perfil, children }: { perfil: Perfil; children: React
   const recarregar = useCallback(async () => {
     const n = ++pedido.current
     try {
-      const [p, c] = await Promise.all([
-        tudo<Produto>('products', 'id,name,brand,category,barcode,sale_price,min_stock,stock,active', ['name', 'id']),
-        dona ? tudo<{ product_id: string; avg_cost: number }>('product_costs', 'product_id,avg_cost', ['product_id']) : [],
-      ])
+      const p = await tudo<Produto>('products', 'id,name,brand,category,barcode,sale_price,min_stock,stock,active', ['name', 'id'])
       if (n !== pedido.current) return
       setProdutos(p)
-      setCustos(new Map(c.map((x) => [x.product_id, x.avg_cost])))
       setErro('')
       setCarregado(true)
     } catch (e) {
       if (n === pedido.current) setErro(mensagem(e))
     }
-  }, [dona])
+  }, [])
 
   useEffect(() => {
     recarregar()
@@ -89,8 +84,8 @@ export function Provedor({ perfil, children }: { perfil: Perfil; children: React
   }, [recarregar])
 
   const valor = useMemo(
-    () => ({ perfil, dona, produtos, custos, carregado, erro, recarregar }),
-    [perfil, dona, produtos, custos, carregado, erro, recarregar],
+    () => ({ perfil, dona, produtos, carregado, erro, recarregar }),
+    [perfil, dona, produtos, carregado, erro, recarregar],
   )
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>
 }

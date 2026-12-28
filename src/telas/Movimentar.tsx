@@ -64,8 +64,8 @@ export default function Movimentar({ tipoInicial }: { tipoInicial: string | null
   }
   const alterar = (id: string, m: Partial<Item>) => mudar((a) => ({ itens: a.itens.map((i) => (i.id === id ? { ...i, ...m } : i)) }))
 
-  const usaValor = r.tipo === 'venda' || (r.tipo === 'entrada' && dona)
-  const valorDe = (i: { valor: string; p: Produto }) => lerValor(i.valor) ?? (r.tipo === 'venda' ? i.p.sale_price : null)
+  const usaValor = r.tipo === 'venda'
+  const valorDe = (i: { valor: string; p: Produto }) => lerValor(i.valor) ?? i.p.sale_price
   const falta = (i: { qtd: number | null; p: Produto }) => (r.tipo === 'venda' || r.tipo === 'perda') && (i.qtd ?? 0) > i.p.stock
   const unidades = itens.reduce((s, i) => s + (i.qtd ?? 0), 0)
   const total = itens.reduce((s, i) => s + (i.qtd ?? 0) * (valorDe(i) || 0), 0)
@@ -75,14 +75,14 @@ export default function Movimentar({ tipoInicial }: { tipoInicial: string | null
       if (i.qtd === null || (i.qtd === 0 && r.tipo !== 'contagem')) return setErro(`Informe a quantidade de "${i.p.name}".`)
       if (falta(i)) return setErro(`Só há ${num(i.p.stock)} de "${i.p.name}" em estoque.`)
       const v = valorDe(i)
-      if (usaValor && v !== null && (Number.isNaN(v) || v < 0)) return setErro(`Confira o valor de "${i.p.name}". Exemplo: 129,90`)
+      if (usaValor && (Number.isNaN(v) || v < 0)) return setErro(`Confira o valor de "${i.p.name}". Exemplo: 129,90`)
     }
     setErro(''); setOcupado(true)
     try {
       await rpc('register_operation', {
         p_id: r.op, p_type: r.tipo, p_note: r.nota,
         p_items: itens.map((i) => ({ product_id: i.id, qty: i.qtd,
-          ...(r.tipo === 'venda' && { unit_price: valorDe(i) }), ...(r.tipo === 'entrada' && dona && { unit_cost: valorDe(i) }) })),
+          ...(r.tipo === 'venda' && { unit_price: valorDe(i) }) })),
       })
       avisar(`${NOMES[r.tipo]} registrada.`)
       setR({ op: novoId(), tipo: r.tipo, itens: [], nota: '' })
@@ -122,8 +122,8 @@ export default function Movimentar({ tipoInicial }: { tipoInicial: string | null
                         onChange={(e) => { const d = e.target.value.replace(/\D/g, '').slice(0, 7); alterar(i.id, { qtd: d ? Number(d) : null }) }} />
                       <button aria-label="Aumentar" disabled={ocupado} onClick={() => alterar(i.id, { qtd: (i.qtd ?? 0) + 1 })}><Plus /></button>
                     </div>
-                    {usaValor && <label className="unitario">{r.tipo === 'venda' ? 'Preço un.' : 'Custo un.'}
-                      <input inputMode="decimal" disabled={ocupado} value={i.valor} placeholder={r.tipo === 'venda' ? mostrarValor(i.p.sale_price) : 'manter'} onChange={(e) => alterar(i.id, { valor: e.target.value })} /></label>}
+                    {usaValor && <label className="unitario">Preço un.
+                      <input inputMode="decimal" disabled={ocupado} value={i.valor} placeholder={mostrarValor(i.p.sale_price)} onChange={(e) => alterar(i.id, { valor: e.target.value })} /></label>}
                   </div>
                 </li>))}
             </ul>)}

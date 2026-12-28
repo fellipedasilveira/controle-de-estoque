@@ -136,15 +136,15 @@ test('código de barras repetido tem mensagem clara', async () => {
   await expect(produto({ name: 'B', barcode: '789' })).rejects.toThrow('Já existe um produto com o código de barras 789')
 })
 
-test('relatório: lucro usa o custo da época e ignora vendas canceladas', async () => {
+test('relatório: ganho é 10% do vendido, sem depender de custo, e ignora canceladas', async () => {
   const a = await produto({ name: 'A', cost: 10, sale_price: 25, initial_stock: 10 })
-  const s = await produto({ name: 'Sem custo', sale_price: 5, initial_stock: 10 })
-  await op('venda', [{ product_id: a, qty: 2 }, { product_id: s, qty: 1 }])
-  await produto({ id: a, name: 'A', cost: 99, sale_price: 25 })
+  const b = await produto({ name: 'B', sale_price: 59.99, initial_stock: 10 })
+  await op('venda', [{ product_id: a, qty: 2, unit_price: 20 }, { product_id: b, qty: 1 }])
   const x = await op('venda', [{ product_id: a, qty: 3 }])
   await q('select cancel_operation($1)', [x])
+  await op('perda', [{ product_id: b, qty: 1 }])
   const [{ r }] = await q(`select report(${hoje},${hoje}) r`)
-  expect(r).toMatchObject({ revenue: 55, units: 3, sales: 1, profit: 30, revenue_without_cost: 5 })
+  expect(r).toMatchObject({ revenue: 99.99, units: 3, sales: 1, profit: 10, losses: 59.99, loss_units: 1 })
   expect(r.days).toHaveLength(1)
-  expect(r.top[0]).toMatchObject({ name: 'A', units: 2, profit: 30 })
+  expect(r.top[0]).toMatchObject({ name: 'A', units: 2, revenue: 40, profit: 4 })
 })

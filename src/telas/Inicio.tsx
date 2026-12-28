@@ -5,15 +5,15 @@ import { Vazio } from '../ui'
 import { acabando, dia, num, reais } from '../util'
 
 export default function Inicio() {
-  const { produtos, custos, dona, perfil } = useDados()
-  const [hoje, setHoje] = useState<{ revenue: number; sales: number } | null>(null)
+  const { produtos, dona, perfil } = useDados()
+  const [hoje, setHoje] = useState<{ revenue: number; sales: number; profit: number } | null>(null)
   useEffect(() => {
-    if (dona) rpc<{ revenue: number; sales: number }>('report', { p_from: dia(), p_to: dia() }).then(setHoje, () => {})
+    if (dona) rpc<{ revenue: number; sales: number; profit: number }>('report', { p_from: dia(), p_to: dia() }).then(setHoje, () => {})
   }, [dona, produtos])
 
   const ativos = useMemo(() => produtos.filter((p) => p.active), [produtos])
   const baixos = useMemo(() => ativos.filter(acabando).sort((a, b) => a.stock - a.min_stock - (b.stock - b.min_stock)), [ativos])
-  const valor = ativos.reduce((s, p) => s + p.stock * (custos.get(p.id) ?? 0), 0)
+  const valor = ativos.reduce((s, p) => s + p.stock * p.sale_price, 0)
 
   return (
     <>
@@ -26,8 +26,9 @@ export default function Inicio() {
       </div>
       <dl className="numeros">
         {dona && <div><dt>Vendas hoje</dt><dd>{hoje ? reais(hoje.revenue) : '–'}</dd><small>{hoje ? `${num(hoje.sales)} ${hoje.sales === 1 ? 'venda' : 'vendas'}` : ''}</small></div>}
+        {dona && <div><dt>Ganho hoje</dt><dd>{hoje ? reais(hoje.profit) : '–'}</dd><small>10% das vendas</small></div>}
         <div><dt>Unidades em estoque</dt><dd>{num(ativos.reduce((s, p) => s + p.stock, 0))}</dd><small>{num(ativos.length)} produtos</small></div>
-        {dona && <div><dt>Valor do estoque</dt><dd>{reais(valor)}</dd><small>pelo custo médio</small></div>}
+        {dona && <div><dt>Valor do estoque</dt><dd>{reais(valor)}</dd><small>pelo preço de venda</small></div>}
       </dl>
       <section>
         <div className="titulo"><h2>Precisa repor{baixos.length ? ` (${num(baixos.length)})` : ''}</h2>

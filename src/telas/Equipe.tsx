@@ -23,7 +23,7 @@ export default function Equipe() {
   return (
     <>
       <h1>Equipe</h1>
-      <p className="nota">Cada pessoa cria a própria conta na tela de entrada e aparece aqui para você liberar. Funcionários movimentam o estoque, mas não veem custos, lucro nem alteram cadastros.</p>
+      <p className="nota">Cada pessoa cria a própria conta na tela de entrada e aparece aqui para você liberar. Funcionários movimentam o estoque, mas não veem relatórios e ganhos nem alteram cadastros.</p>
       {erro && <p className="erro" role="alert">{erro}</p>}
       {!gente ? !erro && <p className="carregando">Carregando…</p> : <ul className="lista">{gente.map((p) => (
         <li key={p.id} className="pessoa"><div><strong>{p.name}{!p.active && <span className="selo atencao">Sem acesso</span>}</strong><small>{p.email}</small></div>

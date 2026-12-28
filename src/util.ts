@@ -56,19 +56,18 @@ export const acabando = (p: Produto) => p.stock <= p.min_stock && (p.min_stock >
 
 export type LinhaImportada = {
   name: string; brand: string | null; category: string | null; barcode: string | null
-  sale_price: number | null; cost: number | null; min_stock: number | null; stock: number | null
+  sale_price: number | null; min_stock: number | null; stock: number | null
 }
 const COLUNAS: Record<keyof LinhaImportada, string[]> = {
   name: ['nome', 'produto', 'descricao', 'nome do produto', 'item'],
   brand: ['marca', 'fabricante'],
   category: ['categoria', 'tipo', 'grupo'],
   barcode: ['codigo de barras', 'codigo', 'ean', 'gtin', 'cod barras', 'cod. barras'],
-  sale_price: ['preco de venda', 'preco', 'venda', 'valor', 'preco venda', 'valor de venda'],
-  cost: ['custo', 'preco de custo', 'preco custo', 'valor de custo'],
+  sale_price: ['preco de venda', 'preco', 'venda', 'valor', 'preco venda', 'valor de venda', 'valor unit.', 'valor unitario'],
   min_stock: ['estoque minimo', 'minimo'],
   stock: ['quantidade', 'estoque', 'qtd', 'qtde', 'saldo', 'estoque atual'],
 }
-export const CABECALHO = ['Nome', 'Marca', 'Categoria', 'Código de barras', 'Preço de venda', 'Custo', 'Estoque mínimo', 'Quantidade']
+export const CABECALHO = ['Nome', 'Marca', 'Categoria', 'Código de barras', 'Preço de venda', 'Estoque mínimo', 'Quantidade']
 
 export function interpretar(tabela: unknown[][]): { linhas: LinhaImportada[]; erros: string[] } {
   const erros: string[] = []
@@ -86,7 +85,7 @@ export function interpretar(tabela: unknown[][]): { linhas: LinhaImportada[]; er
     const n = inicio + i + 2
     if (l.every((c) => texto(c) === '')) return
     const t = (k: keyof LinhaImportada) => texto(l[col[k]]) || null
-    const valor = (k: 'sale_price' | 'cost' | 'min_stock' | 'stock', inteiro = false) => {
+    const valor = (k: 'sale_price' | 'min_stock' | 'stock', inteiro = false) => {
       const v = lerValor(l[col[k]])
       if (v !== null && (Number.isNaN(v) || v < 0 || (inteiro && !Number.isInteger(v)))) {
         erros.push(`Linha ${n}: "${texto(l[col[k]])}" não é um valor válido para ${titulos[col[k]]}.`)
@@ -104,7 +103,7 @@ export function interpretar(tabela: unknown[][]): { linhas: LinhaImportada[]; er
     else vistos.set(chave, n)
     linhas.push({
       name, barcode, brand: t('brand'), category: t('category'),
-      sale_price: valor('sale_price'), cost: valor('cost'), min_stock: valor('min_stock', true), stock: valor('stock', true),
+      sale_price: valor('sale_price'), min_stock: valor('min_stock', true), stock: valor('stock', true),
     })
   })
   if (!linhas.length && !erros.length) erros.push('A planilha não tem produtos.')

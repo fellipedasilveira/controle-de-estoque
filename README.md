@@ -5,7 +5,7 @@ Sistema de estoque para loja de perfumes, cosméticos e suplementos. Funciona no
 - **Vendas, entradas, perdas e contagem**, com vários produtos de uma vez. Não deixa vender o que não há em estoque.
 - **Código de barras** pela câmera do celular ou por leitor USB no computador.
 - **Avisos de reposição** pelo estoque mínimo de cada produto.
-- **Custo médio, lucro e valor do estoque**, visíveis só para a dona.
+- **Ganho da loja** (10% do que é vendido) e valor do estoque, visíveis só para a dona. O percentual fica na função `private.commission_rate()`.
 - **Histórico** de quem fez o quê. Cancelar não apaga: gera um estorno.
 - **Importação** de planilha (.xlsx ou .csv) e exportação em CSV.
 
@@ -30,4 +30,4 @@ npm run dev
 npm test                     # regras do banco (Postgres embutido) e planilhas
 ```
 
-O aplicativo só lê as tabelas. Toda gravação passa pelas funções SQL da migração, que conferem a permissão e atualizam saldo, custo e histórico na mesma transação. Para mudar o banco, crie uma nova migração.
+O aplicativo só lê as tabelas. Toda gravação passa pelas funções SQL da migração, que conferem a permissão e atualizam saldo e histórico na mesma transação. Para mudar o banco, crie uma nova migração.

@@ -4,9 +4,9 @@ import { Vazio } from '../ui'
 import { dia, num, reais } from '../util'
 
 type R = {
-  revenue: number; units: number; sales: number; profit: number; revenue_without_cost: number; losses: number; loss_units: number
+  revenue: number; units: number; sales: number; profit: number; losses: number; loss_units: number
   days: { day: string; revenue: number }[]
-  top: { id: string; name: string; units: number; revenue: number; profit: number | null }[]
+  top: { id: string; name: string; units: number; revenue: number; profit: number }[]
 }
 const curta = (d: string) => d.slice(8) + '/' + d.slice(5, 7)
 
@@ -36,15 +36,14 @@ export default function Relatorios() {
       {erro ? <p className="erro" role="alert">{erro}</p> : !r ? <p className="carregando">Carregando…</p> : <>
         <dl className="numeros">
           <div><dt>Vendas</dt><dd>{reais(r.revenue)}</dd><small>{num(r.sales)} {r.sales === 1 ? 'venda' : 'vendas'}, {num(r.units)} un.</small></div>
-          <div><dt>Lucro bruto</dt><dd>{reais(r.profit)}</dd><small>venda menos custo do produto</small></div>
-          <div><dt>Perdas e uso</dt><dd>{reais(r.losses)}</dd><small>{num(r.loss_units)} un. pelo custo</small></div>
+          <div><dt>Ganho da loja</dt><dd>{reais(r.profit)}</dd><small>10% das vendas</small></div>
+          <div><dt>Perdas e uso</dt><dd>{reais(r.losses)}</dd><small>{num(r.loss_units)} un. pelo preço de venda</small></div>
         </dl>
-        {r.revenue_without_cost > 0 && <p className="faixa neutra">{reais(r.revenue_without_cost)} em vendas ficaram fora do lucro porque os produtos não tinham custo informado.</p>}
         {!r.sales ? <Vazio titulo="Nenhuma venda no período" /> : <>
           <Barras dados={r.days} de={de} ate={ate} />
           <section><h2>Mais vendidos</h2>
-            <div className="rolar"><table><thead><tr><th>Produto</th><th>Unidades</th><th>Vendas</th><th>Lucro</th></tr></thead>
-              <tbody>{r.top.map((t) => <tr key={t.id}><td>{t.name}</td><td>{num(t.units)}</td><td>{reais(t.revenue)}</td><td>{t.profit === null ? '–' : reais(t.profit)}</td></tr>)}</tbody></table></div>
+            <div className="rolar"><table><thead><tr><th>Produto</th><th>Unidades</th><th>Vendas</th><th>Ganho</th></tr></thead>
+              <tbody>{r.top.map((t) => <tr key={t.id}><td>{t.name}</td><td>{num(t.units)}</td><td>{reais(t.revenue)}</td><td>{reais(t.profit)}</td></tr>)}</tbody></table></div>
           </section></>}
       </>}
     </>

@@ -53,7 +53,7 @@ export default function Importar({ fechar }: { fechar: () => void }) {
     <Janela titulo="Importar planilha" fechar={() => { if (feitas === null) fechar() }}>
       <p>A primeira linha deve ter os títulos das colunas. Só o nome é obrigatório.</p>
       <button className="link" onClick={() => baixar('modelo-produtos.csv', gerarCsv([CABECALHO,
-        ['Perfume Exemplo 100ml', 'Marca', 'Perfumes', '7891234567895', 129.9, 70, 3, 12]]))}>Baixar planilha modelo</button>
+        ['Perfume Exemplo 100ml', 'Marca', 'Perfumes', '7891234567895', 129.9, 3, 12]]))}>Baixar planilha modelo</button>
       <label className="arquivo">{arquivo || 'Escolher arquivo (.xlsx ou .csv)'}
         <input type="file" accept=".xlsx,.csv,.txt" disabled={feitas !== null} onChange={(e) => { escolher(e.target.files?.[0]); e.target.value = '' }} /></label>
       {erro && <p className="erro" role="alert">{erro}</p>}
