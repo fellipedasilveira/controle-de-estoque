@@ -1,3 +1,4 @@
+import { melhorCamera } from '../src/Leitor'
 import { expect, test } from 'vitest'
 import { buscar, CABECALHO, gerarCsv, interpretar, lerValor, mesmoCodigo, type Produto } from '../src/util'
 
@@ -24,4 +25,11 @@ test('planilha: aceita nomes de coluna variados e aponta a linha do erro', () =>
 test('CSV exportado neutraliza fórmulas e pode ser reimportado', () => {
   const csv = gerarCsv([CABECALHO, ['=1+1', 'a;b', null, '789', 12.5, 0, 3]])
   expect(csv).toContain(`'=1+1;"a;b";;789;12,5;0;3`)
+})
+
+test('câmera: prefere a que troca de lente sozinha, em português ou inglês', () => {
+  const id = (...labels: string[]) => melhorCamera(labels.map((label) => ({ label, deviceId: label })))?.label
+  expect(id('Back Camera', 'Back Dual Wide Camera', 'Back Triple Camera')).toBe('Back Triple Camera')
+  expect(id('Câmera Traseira', 'Câmera Dupla Grande-angular Traseira')).toBe('Câmera Dupla Grande-angular Traseira')
+  expect(id('Back Camera', 'Back Dual Camera')).toBeUndefined()
 })

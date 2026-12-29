@@ -159,8 +159,8 @@ th:first-child, td:first-child { text-align: left; white-space: normal; } tr + t
 .arquivo { position: relative; border: 2px dashed #c9c2cd; border-radius: 14px; padding: 22px; font-weight: 600; text-align: center; color: var(--cor); cursor: pointer; overflow-wrap: anywhere; }
 .arquivo:hover { background: var(--cor-clara); } .arquivo:focus-within { outline: 3px solid #c77aa6; } .arquivo input { position: absolute; inset: 0; opacity: 0; height: 100%; cursor: pointer; }
 .visor { position: relative; background: #000; border-radius: 14px; overflow: hidden; aspect-ratio: 4/3; } .visor video { width: 100%; height: 100%; object-fit: cover; display: block; }
-.flash { position: absolute; right: 10px; bottom: 10px; z-index: 2; background: #fffffff2; }
-.flash[aria-pressed=true], .flash[aria-pressed=true]:hover:not(:disabled) { background: #ffd84d; border-color: #ffd84d; }
+.controles { position: absolute; inset: auto 8px 8px; z-index: 2; display: flex; justify-content: flex-end; gap: 6px; } .controles button { padding: 8px 9px; gap: 5px; font-size: .9rem; background: #fffffff2; }
+.controles .flash[aria-pressed=true], .controles .flash[aria-pressed=true]:hover:not(:disabled) { background: #ffd84d; border-color: #ffd84d; }
 .sinal { position: absolute; inset: 0; display: grid; place-items: center; border: 6px solid; border-radius: 14px; pointer-events: none; animation: sinal 1.3s ease-out forwards; }
 .sinal span { display: grid; place-items: center; width: 92px; height: 92px; border-radius: 50%; color: #fff; } .sinal svg { width: 56px; height: 56px; stroke-width: 3; }
 .sinal.bom { border-color: var(--bom); } .sinal.bom span { background: var(--bom); }
