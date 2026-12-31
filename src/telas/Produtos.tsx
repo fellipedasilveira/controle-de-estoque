@@ -1,4 +1,4 @@
-import { Download, FileUp, ListChecks, Plus, ScanBarcode, Search } from 'lucide-react'
+import { Archive, ArrowLeft, ClipboardCheck, Download, FileUp, History, ListChecks, Menu, Minus, PackagePlus, Pencil, Plus, ScanBarcode, Search, ShoppingBag } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import { mensagem, rpc, useDados } from '../dados'
 import Leitor from '../Leitor'
@@ -10,21 +10,23 @@ export default function Produtos({ filtro }: { filtro: string | null }) {
   const { produtos, dona } = useDados()
   const [texto, setTexto] = useState('')
   const [categoria, setCategoria] = useState('')
-  const [situacao, setSituacao] = useState(filtro === 'repor' ? 'repor' : 'ativos')
+  const [situacao, setSituacao] = useState(filtro === 'repor' ? 'repor' : 'estoque')
   const [limite, setLimite] = useState(60)
   const [editar, setEditar] = useState<Produto | 'novo' | null>(null)
-  const [janela, setJanela] = useState<'importar' | 'leitor' | 'arquivar' | null>(null)
+  const [aberto, setAberto] = useState<string | null>(null)
+  const [janela, setJanela] = useState<'importar' | 'leitor' | 'arquivar' | 'opcoes' | null>(null)
   // null = fora do modo de seleção. A seleção sobrevive à busca, para juntar produtos de várias buscas.
   const [marcados, setMarcados] = useState<Set<string> | null>(null)
 
   const categorias = useMemo(() => [...new Set(produtos.flatMap((p) => p.category ?? []))].sort((a, b) => a.localeCompare(b)), [produtos])
-  const lista = useMemo(() => buscar(produtos, texto).filter((p) =>
-    (situacao === 'arquivados' ? !p.active : p.active && (situacao !== 'repor' || acabando(p)))
-    && (!categoria || p.category === categoria)), [produtos, texto, situacao, categoria])
-
+  const achados = useMemo(() => buscar(produtos, texto).filter((p) => !categoria || p.category === categoria), [produtos, texto, categoria])
+  const lista = useMemo(() => achados.filter((p) => situacao === 'arquivados' ? !p.active
+    : p.active && (situacao === 'todos' || (situacao === 'repor' ? acabando(p) : p.stock > 0))), [achados, situacao])
+  const unidades = lista.reduce((s, p) => s + p.stock, 0)
+  const emOutraAba = situacao === 'arquivados' || situacao === 'todos' ? 0 : achados.filter((p) => p.active).length
   const total = useMemo(() => {
     const a = produtos.filter((p) => p.active)
-    return { ativos: a.length, repor: a.filter(acabando).length, arquivados: produtos.length - a.length }
+    return { estoque: a.filter((p) => p.stock > 0).length, todos: a.length, repor: a.filter(acabando).length, arquivados: produtos.length - a.length }
   }, [produtos])
   const trocarSituacao = (s: string) => { setSituacao(s); setLimite(60); setMarcados(null) }
   const marcar = (id: string) => setMarcados((m) => { const n = new Set(m); if (!n.delete(id)) n.add(id); return n })
@@ -42,37 +44,39 @@ export default function Produtos({ filtro }: { filtro: string | null }) {
 
   return (
     <>
-      <div className="titulo"><h1>Produtos</h1>
-        <div className="botoes">
-          <button onClick={exportar}><Download />Exportar</button>
-          {dona && <><button onClick={() => setJanela('importar')}><FileUp />Importar</button>
-            <button className="primario" onClick={() => setEditar('novo')}><Plus />Novo produto</button></>}
-        </div>
+      <div className="titulo"><h1>{situacao === 'arquivados' ? 'Arquivados' : 'Produtos'}</h1>
+        {situacao === 'arquivados' ? <button onClick={() => trocarSituacao('estoque')}><ArrowLeft />Voltar</button>
+          : dona && <button className="primario" onClick={() => setEditar('novo')}><Plus />Novo produto</button>}
       </div>
       <div className="filtros">
-        <div className="busca"><Search />
-          <input type="search" aria-label="Buscar produto" placeholder="Nome, marca ou código" value={texto} onChange={(e) => { setTexto(e.target.value); setLimite(60) }} />
+        <div className="busca grande"><Search />
+          <input type="search" aria-label="Buscar produto" placeholder="Procurar produto" value={texto} onChange={(e) => { setTexto(e.target.value); setLimite(60) }} />
           <button className="icone" aria-label="Ler código com a câmera" onClick={() => setJanela('leitor')}><ScanBarcode /></button></div>
         <select aria-label="Categoria" value={categoria} onChange={(e) => setCategoria(e.target.value)}>
           <option value="">Todas as categorias</option>{categorias.map((c) => <option key={c}>{c}</option>)}</select>
-        {dona && <button aria-pressed={!!marcados} disabled={!marcados && !lista.length} onClick={() => setMarcados(marcados ? null : new Set())}><ListChecks />{marcados ? 'Cancelar seleção' : 'Selecionar'}</button>}
+        {marcados ? <button onClick={() => setMarcados(null)}>Cancelar seleção</button>
+          : <button onClick={() => setJanela('opcoes')}><Menu />Mais opções</button>}
       </div>
-      <div className="abas" role="group" aria-label="Situação">
-        {([['ativos', 'Ativos'], ['repor', 'Precisa repor'], ['arquivados', 'Arquivados']] as const).map(([k, t]) =>
-          <button key={k} aria-pressed={situacao === k} onClick={() => trocarSituacao(k)}>{t} ({num(total[k])})</button>)}
-      </div>
+      {situacao !== 'arquivados' && <div className="abas situacao" role="group" aria-label="Quais produtos mostrar">
+        {([['estoque', 'Em estoque'], ['repor', 'Precisa repor'], ['todos', 'Todos']] as const).map(([k, t]) =>
+          <button key={k} aria-pressed={situacao === k} onClick={() => trocarSituacao(k)}><span>{t}</span><small>{num(total[k])}</small></button>)}
+      </div>}
       <div className="com-barra">
-      {!lista.length ? <Vazio titulo={situacao === 'arquivados' && !total.arquivados ? 'Nenhum produto arquivado' : produtos.length ? 'Nenhum produto encontrado' : 'Nenhum produto cadastrado'}>
-        {!produtos.length && dona && <p>Cadastre um por um ou importe uma planilha com todos.</p>}</Vazio> : (
+      {lista.length > 0 && <p className="nota">{num(lista.length)} {lista.length === 1 ? 'produto' : 'produtos'}, {num(unidades)} {unidades === 1 ? 'unidade' : 'unidades'}{marcados ? '. Toque nos que quer marcar.' : '. Toque em um para vender, dar entrada ou corrigir.'}</p>}
+      {!lista.length ? <Vazio titulo={!produtos.length ? 'Nenhum produto cadastrado' : texto || categoria ? 'Nenhum produto encontrado aqui'
+        : situacao === 'arquivados' ? 'Nenhum produto arquivado' : situacao === 'repor' ? 'Nada para repor' : 'Nenhum produto em estoque'}>
+        {!produtos.length && dona && <p>Toque em Novo produto, ou importe uma planilha em Mais opções.</p>}
+        {emOutraAba > 0 && <button onClick={() => trocarSituacao('todos')}>Ver em Todos ({num(emOutraAba)})</button>}</Vazio> : (
         <div className="tabela" role="table" aria-label="Produtos">
-          <div role="row" className="cabeca"><span role="columnheader">Produto</span><span role="columnheader">Categoria</span><span role="columnheader">Venda</span><span role="columnheader">Estoque</span></div>
+          <div role="row" className="cabeca"><span role="columnheader">Produto</span><span role="columnheader">Categoria</span><span role="columnheader">Preço</span><span role="columnheader">Estoque</span></div>
           {lista.slice(0, limite).map((p) => (
             <div role="row" key={p.id} className={marcados?.has(p.id) ? 'marcada' : ''}>
               <div role="cell">{marcados ? <label className="nome"><input type="checkbox" checked={marcados.has(p.id)} onChange={() => marcar(p.id)} />{p.name}</label>
-                : <button className="nome" onClick={() => setEditar(p)}>{p.name}</button>}<small>{[p.brand, p.barcode ?? p.code].filter(Boolean).join(' · ')}</small></div>
+                : <button className="nome" onClick={() => (p.active ? setAberto(p.id) : setEditar(p))}>{p.name}</button>}
+                <small className="so-celular">{reais(p.sale_price)}</small><small className="so-pc">{[p.brand, p.barcode ?? p.code].filter(Boolean).join(' · ')}</small></div>
               <span role="cell" className="so-pc">{p.category}</span>
-              <span role="cell" className="valor preco">{reais(p.sale_price)}</span>
-              <span role="cell" className="valor"><span className={`selo ${acabando(p) ? (p.stock ? 'atencao' : 'ruim') : ''}`}>{num(p.stock)}</span></span>
+              <span role="cell" className="so-pc valor">{reais(p.sale_price)}</span>
+              <span role="cell" className="valor"><span className={`selo grande ${acabando(p) ? (p.stock ? 'atencao' : 'ruim') : ''}`}>{p.stock ? `${num(p.stock)} un.` : 'Acabou'}</span></span>
             </div>
           ))}
         </div>)}
@@ -86,6 +90,15 @@ export default function Produtos({ filtro }: { filtro: string | null }) {
       {janela === 'arquivar' && marcados && <Arquivar produtos={produtos.filter((p) => marcados.has(p.id))} reativar={situacao === 'arquivados'}
         fechar={(feito) => { setJanela(null); if (feito) setMarcados(null) }} />}
       {editar && <Ficha produto={editar === 'novo' ? null : editar} categorias={categorias} fechar={() => setEditar(null)} />}
+      {aberto && produtos.some((p) => p.id === aberto) && <Detalhe produto={produtos.find((p) => p.id === aberto)!} fechar={() => setAberto(null)}
+        editar={(p) => { setAberto(null); setEditar(p) }} />}
+      {janela === 'opcoes' && <Janela titulo="Mais opções" fechar={() => setJanela(null)}>
+        <div className="lista menu">
+          {situacao !== 'arquivados' && <button onClick={() => { trocarSituacao('arquivados'); setJanela(null) }}><Archive />Ver arquivados ({num(total.arquivados)})</button>}
+          {dona && <button disabled={!lista.length} onClick={() => { setMarcados(new Set()); setJanela(null) }}><ListChecks />{situacao === 'arquivados' ? 'Reativar vários produtos' : 'Arquivar vários produtos'}</button>}
+          {dona && <button onClick={() => setJanela('importar')}><FileUp />Importar planilha</button>}
+          <button onClick={() => { exportar(); setJanela(null) }}><Download />Exportar planilha</button>
+        </div></Janela>}
       {janela === 'importar' && <Importar fechar={() => setJanela(null)} />}
       {janela === 'leitor' && <Leitor aoLer={(c) => {
         setTexto(c.replace(/^0+/, ''))
@@ -93,6 +106,75 @@ export default function Produtos({ filtro }: { filtro: string | null }) {
         return p ? { ok: true, titulo: p.name, detalhe: c } : { ok: false, titulo: 'Código não cadastrado', detalhe: c }
       }} fechar={() => setJanela(null)} />}
     </>
+  )
+}
+
+const ACOES = {
+  venda: { nome: 'Registrar venda', pergunta: 'Quantos você vendeu?', feito: 'Venda registrada.' },
+  entrada: { nome: 'Dar entrada', pergunta: 'Quantos chegaram?', feito: 'Entrada registrada.' },
+  contagem: { nome: 'Corrigir quantidade', pergunta: 'Quantos tem na prateleira?', feito: 'Quantidade corrigida.' },
+}
+
+/** O dia a dia de um produto só, sem passar pela lista de Movimentar nem mexer no rascunho dela. */
+function Detalhe({ produto: p, fechar, editar }: { produto: Produto; fechar: () => void; editar: (p: Produto) => void }) {
+  const { dona, recarregar } = useDados()
+  const avisar = useAviso()
+  const [acao, setAcao] = useState<keyof typeof ACOES | null>(null)
+  // Muda a quantidade, muda o id: só o reenvio idêntico é tratado como repetição.
+  // Saldo de quando a ação abriu: se a resposta se perder, o saldo novo não pode impedir o reenvio.
+  const [tinha, setTinha] = useState(p.stock)
+  const [pedido, setPedido] = useState<{ id: string; qtd: number | null }>({ id: '', qtd: null })
+  const [erro, setErro] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+  const qtd = pedido.qtd ?? 0
+  const mudar = (q: number | null) => { setErro(''); setPedido({ id: crypto.randomUUID(), qtd: q }) }
+  const abrir = (a: keyof typeof ACOES | null) => { setAcao(a); setTinha(p.stock); mudar(a === 'contagem' ? 0 : 1) }
+  const fica = acao === 'venda' ? tinha - qtd : acao === 'entrada' ? tinha + qtd : qtd
+  const pode = pedido.qtd !== null && fica >= 0 && (qtd > 0 || acao === 'contagem')
+
+  async function confirmar() {
+    if (!acao || !pode) return
+    setOcupado(true); setErro('')
+    try {
+      await rpc('register_operation', { p_id: pedido.id, p_type: acao, p_note: '',
+        p_items: [{ product_id: p.id, qty: qtd, ...(acao === 'venda' && { unit_price: p.sale_price }) }] })
+      avisar(ACOES[acao].feito)
+      fechar()
+      recarregar()
+    } catch (e) { setErro(mensagem(e)); setOcupado(false); recarregar() }
+  }
+
+  if (!acao) return (
+    <Janela titulo={p.name} fechar={fechar}>
+      <div className="situacao-produto"><div><strong className={p.stock ? '' : 'ruim'}>{p.stock ? num(p.stock) : 'Acabou'}</strong><span>{p.stock ? 'em estoque' : 'nenhum em estoque'}</span></div>
+        <div><strong>{reais(p.sale_price)}</strong><span>preço</span></div></div>
+      <div className="lista menu grandes">
+        <button disabled={!p.stock} onClick={() => abrir('venda')}><ShoppingBag /><span>Registrar venda<small>Tira do estoque</small></span></button>
+        <button onClick={() => abrir('entrada')}><PackagePlus /><span>Dar entrada<small>Chegaram mais unidades</small></span></button>
+        <button onClick={() => abrir('contagem')}><ClipboardCheck /><span>Corrigir quantidade<small>Contei e está diferente</small></span></button>
+      </div>
+      <div className="rodape">
+        <a className="botao" href={`#historico?produto=${p.id}`}><History />Histórico</a>
+        <button onClick={() => editar(p)}><Pencil />{dona ? 'Editar' : 'Ver cadastro'}</button>
+      </div>
+    </Janela>
+  )
+  return (
+    <Janela titulo={ACOES[acao].nome} fechar={() => { if (!ocupado) fechar() }}>
+      <p><strong>{p.name}</strong></p>
+      <label className="pergunta" htmlFor="quantos">{ACOES[acao].pergunta}</label>
+      <div className="passos enormes">
+        <button aria-label="Diminuir" disabled={ocupado || qtd <= (acao === 'contagem' ? 0 : 1)} onClick={() => mudar(qtd - 1)}><Minus /></button>
+        <input id="quantos" inputMode="numeric" disabled={ocupado} value={pedido.qtd ?? ''} onFocus={(e) => e.target.select()}
+          onChange={(e) => { const d = e.target.value.replace(/\D/g, '').slice(0, 7); mudar(d ? Number(d) : null) }} />
+        <button aria-label="Aumentar" disabled={ocupado || (acao === 'venda' && qtd >= tinha)} onClick={() => mudar(qtd + 1)}><Plus /></button>
+      </div>
+      <p className="resultado" aria-live="polite">{fica < 0 ? `Só há ${num(tinha)} em estoque.`
+        : <>Tinha {num(tinha)}. Vai ficar com <strong>{num(fica)}</strong>.{acao === 'venda' && <> Total: <strong>{reais(qtd * p.sale_price)}</strong></>}</>}</p>
+      {erro && <p className="erro" role="alert">{erro}</p>}
+      <div className="rodape"><button disabled={ocupado} onClick={() => setAcao(null)}><ArrowLeft />Voltar</button>
+        <button className="primario" disabled={ocupado || !pode} onClick={confirmar}>{ocupado ? 'Salvando…' : 'Confirmar'}</button></div>
+    </Janela>
   )
 }
 
@@ -115,7 +197,7 @@ function Arquivar({ produtos, reativar, fechar }: { produtos: Produto[]; reativa
   return (
     <Janela titulo={`${reativar ? 'Reativar' : 'Arquivar'} ${quantos}?`} fechar={() => { if (!ocupado) fechar() }}>
       <p>{reativar ? 'Eles voltam para a lista de ativos, com o mesmo estoque de antes.'
-        : 'Eles saem das listas, da busca de vendas e do valor do estoque. O histórico continua guardado, e você pode reativar na aba Arquivados.'}</p>
+        : 'Eles saem das listas, da busca de vendas e do valor do estoque. O histórico continua guardado, e você pode reativar em Mais opções, Ver arquivados.'}</p>
       {!reativar && comEstoque.length > 0 && <div className="faixa"><strong>{num(comEstoque.length)} {comEstoque.length === 1 ? 'ainda tem' : 'ainda têm'} estoque:</strong>
         <ul>{comEstoque.slice(0, 5).map((p) => <li key={p.id}>{p.name} ({num(p.stock)} un.)</li>)}</ul>{comEstoque.length > 5 && <p>E mais {num(comEstoque.length - 5)}.</p>}</div>}
       {erro && <p className="erro" role="alert">{erro}</p>}

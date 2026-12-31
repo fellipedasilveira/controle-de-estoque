@@ -75,14 +75,16 @@ export default function Movimentar({ tipoInicial }: { tipoInicial: string | null
   const unidades = itens.reduce((s, i) => s + (i.qtd ?? 0), 0)
   const total = itens.reduce((s, i) => s + (i.qtd ?? 0) * (valorDe(i) || 0), 0)
 
+  // Se a resposta se perdeu, a saída pode já ter entrado: o reenvio idêntico não checa o saldo de novo.
+  const tentado = useRef('')
   async function confirmar() {
     for (const i of itens) {
       if (i.qtd === null || (i.qtd === 0 && r.tipo !== 'contagem')) return setErro(`Informe a quantidade de "${i.p.name}".`)
-      if (falta(i)) return setErro(`Só há ${num(i.p.stock)} de "${i.p.name}" em estoque.`)
+      if (falta(i) && tentado.current !== r.op) return setErro(`Só há ${num(i.p.stock)} de "${i.p.name}" em estoque.`)
       const v = valorDe(i)
       if (usaValor && (Number.isNaN(v) || v < 0)) return setErro(`Confira o valor de "${i.p.name}". Exemplo: 129,90`)
     }
-    setErro(''); setOcupado(true)
+    setErro(''); setOcupado(true); tentado.current = r.op
     try {
       await rpc('register_operation', {
         p_id: r.op, p_type: r.tipo, p_note: r.nota,
