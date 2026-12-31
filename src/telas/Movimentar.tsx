@@ -2,12 +2,12 @@ import { Minus, Pencil, Plus, ScanBarcode, Search, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { mensagem, rpc, useDados } from '../dados'
 import Leitor, { type Leitura } from '../Leitor'
-import { useAviso, Vazio } from '../ui'
+import { DadosVenda, FALTA_NOME, useAviso, Vazio } from '../ui'
 import { buscar, lerValor, acharCodigo, mostrarValor, NOMES, num, reais, type Produto, type Tipo } from '../util'
 import { Ficha } from './Produtos'
 
 type Item = { id: string; qtd: number | null; valor: string }
-type Rascunho = { op: string; tipo: Tipo; itens: Item[]; nota: string }
+type Rascunho = { op: string; tipo: Tipo; itens: Item[]; nota: string; pago?: boolean }
 const TIPOS: Tipo[] = ['venda', 'entrada', 'perda', 'contagem']
 const CONFIRMAR: Record<Tipo, string> = {
   venda: 'Confirmar venda', entrada: 'Confirmar entrada', perda: 'Confirmar saída', contagem: 'Confirmar contagem',
@@ -84,13 +84,13 @@ export default function Movimentar({ tipoInicial }: { tipoInicial: string | null
       const v = valorDe(i)
       if (usaValor && (Number.isNaN(v) || v < 0)) return setErro(`Confira o valor de "${i.p.name}". Exemplo: 129,90`)
     }
+    const pago = r.pago !== false
+    if (r.tipo === 'venda' && !pago && !r.nota.trim()) return setErro(FALTA_NOME)
     setErro(''); setOcupado(true); tentado.current = r.op
     try {
-      await rpc('register_operation', {
-        p_id: r.op, p_type: r.tipo, p_note: r.nota,
-        p_items: itens.map((i) => ({ product_id: i.id, qty: i.qtd,
-          ...(r.tipo === 'venda' && { unit_price: valorDe(i) }) })),
-      })
+      const p_items = itens.map((i) => ({ product_id: i.id, qty: i.qtd, ...(r.tipo === 'venda' && { unit_price: valorDe(i) }) }))
+      if (r.tipo === 'venda') await rpc('register_sale', { p_id: r.op, p_items, p_note: r.nota, p_paid: pago })
+      else await rpc('register_operation', { p_id: r.op, p_type: r.tipo, p_note: r.nota, p_items })
       avisar(`${NOMES[r.tipo]} registrada.`)
       setR({ op: novoId(), tipo: r.tipo, itens: [], nota: '' })
       busca.current?.focus({ preventScroll: true })
@@ -139,7 +139,8 @@ export default function Movimentar({ tipoInicial }: { tipoInicial: string | null
             </ul>)}
         </div>
         {itens.length > 0 && <aside className="cartao resumo">
-          <label className="campo">Observação<input value={r.nota} disabled={ocupado} placeholder={r.tipo === 'entrada' ? 'Fornecedor, nota fiscal…' : r.tipo === 'perda' ? 'Quebrou, venceu, mostruário…' : 'Opcional'} onChange={(e) => mudar(() => ({ nota: e.target.value }))} /></label>
+          {r.tipo === 'venda' ? <DadosVenda nota={r.nota} pago={r.pago !== false} ocupado={ocupado} mudar={(m) => mudar(() => m)} />
+            : <label className="campo">Observação<input value={r.nota} disabled={ocupado} placeholder={r.tipo === 'entrada' ? 'Fornecedor, nota fiscal…' : r.tipo === 'perda' ? 'Quebrou, venceu, mostruário…' : 'Opcional'} onChange={(e) => mudar(() => ({ nota: e.target.value }))} /></label>}
           <div className="total"><span>{num(itens.length)} {itens.length === 1 ? 'produto' : 'produtos'}, {num(unidades)} un.</span>{usaValor && <strong>{reais(total)}</strong>}</div>
           {erro && <p className="erro" role="alert">{erro}</p>}
           <button className="primario largo" disabled={ocupado} onClick={confirmar}>{ocupado ? 'Registrando…' : CONFIRMAR[r.tipo]}</button>

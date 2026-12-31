@@ -1,6 +1,7 @@
-import { ArrowLeftRight, ChartColumn, History, House, LogOut, Menu, Package, Users } from 'lucide-react'
+import { ArrowLeftRight, ChartColumn, ClipboardList, History, House, LogOut, Menu, Package, Users } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { configurado, mensagem, Provedor, sb, useDados, useSessao } from './dados'
+import Conferir from './telas/Conferir'
 import Entrar from './telas/Entrar'
 import Equipe from './telas/Equipe'
 import Historico from './telas/Historico'
@@ -60,10 +61,10 @@ function Casca() {
   const { tela, q } = useRota()
   const itens = [
     ['inicio', 'Início', House], ['produtos', 'Produtos', Package], ['movimentar', 'Movimentar', ArrowLeftRight],
-    ['historico', 'Histórico', History],
+    ['historico', 'Histórico', History], ['conferir', 'Conferir vendas', ClipboardList],
     ...(dona ? [['relatorios', 'Relatórios', ChartColumn], ['equipe', 'Equipe', Users]] as const : []),
   ] as const
-  const extra = tela === 'mais' || tela === 'relatorios' || tela === 'equipe'
+  const extra = tela === 'mais' || tela === 'conferir' || tela === 'relatorios' || tela === 'equipe'
   return (
     <div className="casca">
       <nav aria-label="Principal">
@@ -81,10 +82,12 @@ function Casca() {
           : tela === 'produtos' ? <Produtos key={q.toString()} filtro={q.get('filtro')} />
           : tela === 'movimentar' ? <Movimentar tipoInicial={q.get('tipo')} />
           : tela === 'historico' ? <Historico key={q.toString()} produto={q.get('produto')} />
+          : tela === 'conferir' ? <Conferir key={q.toString()} inicial={q.get('ver')} />
           : tela === 'relatorios' && dona ? <Relatorios />
           : tela === 'equipe' && dona ? <Equipe />
           : tela === 'mais' ? (
             <><h1>Mais</h1><div className="lista menu">
+              <a href="#conferir"><ClipboardList />Conferir vendas</a>
               {dona && <><a href="#relatorios"><ChartColumn />Relatórios</a><a href="#equipe"><Users />Equipe</a></>}
               <button onClick={() => sb.auth.signOut()}><LogOut />Sair ({perfil.name})</button>
             </div></>)

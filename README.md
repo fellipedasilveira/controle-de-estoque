@@ -6,6 +6,7 @@ Sistema de estoque para loja de perfumes, cosméticos e suplementos. Funciona no
 - **Código de barras** pela câmera do celular ou por leitor USB no computador.
 - **Avisos de reposição** pelo estoque mínimo de cada produto.
 - **Ganho da loja** (10% do que é vendido) e valor do estoque, visíveis só para a dona. O percentual fica na função `private.commission_rate()`.
+- **Conferência de vendas**: cada pedido com cliente ou nota, valor, pago ou a receber, e marca de conferido.
 - **Histórico** de quem fez o quê. Cancelar não apaga: gera um estorno.
 - **Importação** de planilha (.xlsx ou .csv) e exportação em CSV.
 

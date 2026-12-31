@@ -2,7 +2,7 @@ import { Archive, ArrowLeft, ClipboardCheck, Download, FileUp, History, ListChec
 import { useMemo, useState, type FormEvent } from 'react'
 import { mensagem, rpc, useDados } from '../dados'
 import Leitor from '../Leitor'
-import { Campo, Janela, useAviso, Vazio } from '../ui'
+import { DadosVenda, FALTA_NOME, Campo, Janela, useAviso, Vazio } from '../ui'
 import { acabando, acharCodigo, baixar, buscar, CABECALHO, dia, gerarCsv, lerValor, mostrarValor, num, reais, type Produto } from '../util'
 import Importar from './Importar'
 
@@ -124,6 +124,7 @@ function Detalhe({ produto: p, fechar, editar }: { produto: Produto; fechar: () 
   // Saldo de quando a ação abriu: se a resposta se perder, o saldo novo não pode impedir o reenvio.
   const [tinha, setTinha] = useState(p.stock)
   const [pedido, setPedido] = useState<{ id: string; qtd: number | null }>({ id: '', qtd: null })
+  const [venda, setVenda] = useState({ nota: '', pago: true })
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const qtd = pedido.qtd ?? 0
@@ -134,10 +135,12 @@ function Detalhe({ produto: p, fechar, editar }: { produto: Produto; fechar: () 
 
   async function confirmar() {
     if (!acao || !pode) return
+    if (acao === 'venda' && !venda.pago && !venda.nota.trim()) return setErro(FALTA_NOME)
     setOcupado(true); setErro('')
     try {
-      await rpc('register_operation', { p_id: pedido.id, p_type: acao, p_note: '',
-        p_items: [{ product_id: p.id, qty: qtd, ...(acao === 'venda' && { unit_price: p.sale_price }) }] })
+      const item = { product_id: p.id, qty: qtd }
+      if (acao === 'venda') await rpc('register_sale', { p_id: pedido.id, p_items: [{ ...item, unit_price: p.sale_price }], p_note: venda.nota, p_paid: venda.pago })
+      else await rpc('register_operation', { p_id: pedido.id, p_type: acao, p_note: '', p_items: [item] })
       avisar(ACOES[acao].feito)
       fechar()
       recarregar()
@@ -171,6 +174,7 @@ function Detalhe({ produto: p, fechar, editar }: { produto: Produto; fechar: () 
       </div>
       <p className="resultado" aria-live="polite">{fica < 0 ? `Só há ${num(tinha)} em estoque.`
         : <>Tinha {num(tinha)}. Vai ficar com <strong>{num(fica)}</strong>.{acao === 'venda' && <> Total: <strong>{reais(qtd * p.sale_price)}</strong></>}</>}</p>
+      {acao === 'venda' && <DadosVenda {...venda} ocupado={ocupado} mudar={(m) => { setVenda({ ...venda, ...m }); mudar(pedido.qtd) }} />}
       {erro && <p className="erro" role="alert">{erro}</p>}
       <div className="rodape"><button disabled={ocupado} onClick={() => setAcao(null)}><ArrowLeft />Voltar</button>
         <button className="primario" disabled={ocupado || !pode} onClick={confirmar}>{ocupado ? 'Salvando…' : 'Confirmar'}</button></div>

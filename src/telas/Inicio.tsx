@@ -1,4 +1,4 @@
-import { ClipboardCheck, PackageMinus, PackagePlus, ShoppingBag } from 'lucide-react'
+import { ClipboardCheck, ClipboardList, PackageMinus, PackagePlus, ShoppingBag } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { rpc, useDados } from '../dados'
 import { Vazio } from '../ui'
@@ -23,6 +23,7 @@ export default function Inicio() {
         <a href="#movimentar?tipo=entrada"><PackagePlus />Dar entrada</a>
         <a href="#movimentar?tipo=perda"><PackageMinus />Perda ou uso</a>
         <a href="#movimentar?tipo=contagem"><ClipboardCheck />Contar estoque</a>
+        <a href="#conferir" className="inteira"><ClipboardList />Conferir vendas do dia</a>
       </div>
       <dl className="numeros">
         {dona && <div><dt>Vendas hoje</dt><dd>{hoje ? reais(hoje.revenue) : '–'}</dd><small>{hoje ? `${num(hoje.sales)} ${hoje.sales === 1 ? 'venda' : 'vendas'}` : ''}</small></div>}

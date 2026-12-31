@@ -4,7 +4,7 @@ import { Janela, useAviso, Vazio } from '../ui'
 import { dataHora, NOMES, num, reais, type TipoOp } from '../util'
 
 type Op = {
-  id: string; type: TipoOp; note: string | null; created_at: string; cancelled_at: string | null
+  id: string; type: TipoOp; note: string | null; created_at: string; cancelled_at: string | null; paid: boolean
   user: { name: string } | null
   movements: { id: number; delta: number; balance: number; unit_price: number | null; product: { name: string } }[]
 }
@@ -26,7 +26,7 @@ export default function Historico({ produto }: { produto: string | null }) {
     const n = ++pedido.current
     setErro('')
     let q = sb.from('operations')
-      .select(`id,type,note,created_at,cancelled_at,user:profiles(name),movements${produto ? '!inner' : ''}(id,delta,balance,unit_price,product:products(name))`)
+      .select(`id,type,note,created_at,cancelled_at,paid,user:profiles(name),movements${produto ? '!inner' : ''}(id,delta,balance,unit_price,product:products(name))`)
       .order('created_at', { ascending: false }).limit(PAGINA)
     if (produto) q = q.eq('movements.product_id', produto)
     if (tipo) q = q.eq('type', tipo)
@@ -75,7 +75,7 @@ export default function Historico({ produto }: { produto: string | null }) {
             return (
               <details key={o.id} className={o.cancelled_at ? 'cancelada' : ''}>
                 <summary>
-                  <div><strong>{NOMES[o.type]}{o.cancelled_at && <span className="selo ruim">Cancelada</span>}</strong>
+                  <div><strong>{NOMES[o.type]}{o.cancelled_at && <span className="selo ruim">Cancelada</span>}{!o.paid && !o.cancelled_at && <span className="selo atencao">Falta pagar</span>}</strong>
                     <span className="oque">{o.movements.length === 1 ? o.movements[0].product.name : `${num(o.movements.length)} produtos`}</span>
                     <small>{dataHora(o.created_at)} · {o.user?.name}{o.note && ` · ${o.note}`}</small></div>
                   <div className="fim"><span className={`delta ${un > 0 ? 'mais' : ''}`}>{un > 0 ? '+' : ''}{num(un)} un.</span>{total !== null && <small>{reais(total)}</small>}</div>
